@@ -1,0 +1,43 @@
+Резервная копия: pg_dump -Fc -f backup.dump grocery_store
+Восстановление: createdb grocery_store_restored; pg_restore -d grocery_store_restored backup.dump
+
+== grocery_store ==
+            List of relations
+ Schema |    Name     | Type  |  Owner   
+--------+-------------+-------+----------
+ public | categories  | table | postgres
+ public | customers   | table | postgres
+ public | order_items | table | postgres
+ public | orders      | table | postgres
+ public | products    | table | postgres
+(5 rows)
+
+ table_name  | rows 
+-------------+------
+ categories  |    6
+ customers   |    8
+ products    |   20
+ orders      |   24
+ order_items |   48
+(5 rows)
+
+== grocery_store_restored ==
+            List of relations
+ Schema |    Name     | Type  |  Owner   
+--------+-------------+-------+----------
+ public | categories  | table | postgres
+ public | customers   | table | postgres
+ public | order_items | table | postgres
+ public | orders      | table | postgres
+ public | products    | table | postgres
+(5 rows)
+
+ table_name  | rows 
+-------------+------
+ categories  |    6
+ customers   |    8
+ products    |   20
+ orders      |   24
+ order_items |   48
+(5 rows)
+

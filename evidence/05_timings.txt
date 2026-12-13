@@ -1,0 +1,13 @@
+Замеры Execution Time (3 запуска), запрос: заказы клиента client1000
+--- ДО индексов:
+Execution Time: 1.060 ms
+Execution Time: 1.824 ms
+Execution Time: 2.475 ms
+--- ПОСЛЕ индексов:
+Execution Time: 0.286 ms
+Execution Time: 0.142 ms
+Execution Time: 0.128 ms
+
+Медиана ДО:    1.824 ms
+Медиана ПОСЛЕ: 0.142 ms
+Ускорение:     ~13 раз

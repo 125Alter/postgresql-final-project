@@ -1,0 +1,252 @@
+-- =====================================================================
+-- 03_queries.sql — 10 аналитических запросов (PostgreSQL 16)
+-- Деньги считаются как quantity * unit_price по order_items.
+-- Чтобы не было двойного подсчёта при JOIN, сумма заказа сначала
+-- считается отдельно (подзапрос / CTE), а уже потом агрегируется.
+-- =====================================================================
+-- 1. Цель: 5 самых дорогих товаров в ценовом диапазоне 500–3000 тенге.
+--    Конструкции: WHERE, BETWEEN, ORDER BY, LIMIT
+SELECT product_id,
+       name   AS product_name,
+       price  AS product_price
+FROM products
+WHERE price BETWEEN 500 AND 3000
+ORDER BY price DESC
+LIMIT 5;
+ product_id |  product_name   | product_price 
+------------+-----------------+---------------
+         15 | Фарш домашний   |       2900.00
+         20 | Кофе молотый    |       2800.00
+         16 | Колбаса варёная |       2700.00
+         13 | Куриное филе    |       2400.00
+         12 | Помидоры        |       1500.00
+(5 rows)
+
+-- 2. Цель: уникальные названия товаров, содержащих «к» (без учёта регистра),
+--    из категорий 1 (молочные), 2 (выпечка) и 5 (напитки).
+--    Конструкции: ILIKE, IN, DISTINCT
+SELECT DISTINCT name AS product_name
+FROM products
+WHERE name ILIKE '%к%'
+  AND category_id IN (1, 2, 5)
+ORDER BY product_name;
+   product_name    
+-------------------
+ Булочка с маком
+ Йогурт клубничный
+ Кефир 2.5%
+ Кофе молотый
+ Круассан
+ Молоко 3.2%
+ Сок яблочный
+ Сыр Российский
+(8 rows)
+
+-- 3. Цель: показать, у каких товаров заполнено описание, а у каких нет.
+--    Конструкции: IS NULL / IS NOT NULL, CASE
+SELECT product_id,
+       name AS product_name,
+       CASE
+           WHEN description IS NULL THEN 'описание не заполнено'
+           ELSE 'описание есть'
+       END AS description_status
+FROM products
+ORDER BY description_status, product_id;
+ product_id |   product_name    |  description_status   
+------------+-------------------+-----------------------
+          1 | Молоко 3.2%       | описание есть
+          3 | Сыр Российский    | описание есть
+          5 | Батон нарезной    | описание есть
+          6 | Хлеб ржаной       | описание есть
+          8 | Круассан          | описание есть
+          9 | Яблоки Гала       | описание есть
+         11 | Картофель         | описание есть
+         12 | Помидоры          | описание есть
+         13 | Куриное филе      | описание есть
+         14 | Говядина вырезка  | описание есть
+         16 | Колбаса варёная   | описание есть
+         17 | Сок яблочный      | описание есть
+         18 | Вода минеральная  | описание есть
+         19 | Чай чёрный        | описание есть
+          2 | Кефир 2.5%        | описание не заполнено
+          4 | Йогурт клубничный | описание не заполнено
+          7 | Булочка с маком   | описание не заполнено
+         10 | Бананы            | описание не заполнено
+         15 | Фарш домашний     | описание не заполнено
+         20 | Кофе молотый      | описание не заполнено
+(20 rows)
+
+-- 4. Цель: заказы с именем клиента, названием товара и суммой по позиции.
+--    Конструкции: INNER JOIN (4 таблицы: orders, customers, order_items, products)
+SELECT o.order_id,
+       o.order_date::date           AS order_date,
+       c.full_name                  AS customer_name,
+       p.name                       AS product_name,
+       oi.quantity                  AS quantity,
+       oi.quantity * oi.unit_price  AS line_total
+FROM orders o
+INNER JOIN customers   c  ON c.customer_id = o.customer_id
+INNER JOIN order_items oi ON oi.order_id   = o.order_id
+INNER JOIN products    p  ON p.product_id  = oi.product_id
+ORDER BY o.order_id, p.name
+LIMIT 20;
+ order_id | order_date |  customer_name   |   product_name    | quantity | line_total 
+----------+------------+------------------+-------------------+----------+------------
+        1 | 2026-09-04 | Иван Петров      | Круассан          |        2 |     840.00
+        1 | 2026-09-04 | Иван Петров      | Сыр Российский    |        2 |    6400.00
+        2 | 2026-09-07 | Мария Сидорова   | Бананы            |        3 |    3300.00
+        2 | 2026-09-07 | Мария Сидорова   | Батон нарезной    |        3 |     780.00
+        3 | 2026-09-10 | Алексей Ким      | Булочка с маком   |        4 |     720.00
+        3 | 2026-09-10 | Алексей Ким      | Помидоры          |        4 |    6000.00
+        4 | 2026-09-13 | Иван Петров      | Говядина вырезка  |        1 |    5800.00
+        4 | 2026-09-13 | Иван Петров      | Яблоки Гала       |        1 |     890.00
+        5 | 2026-09-16 | Ольга Нурпеисова | Картофель         |        2 |     700.00
+        5 | 2026-09-16 | Ольга Нурпеисова | Колбаса варёная   |        2 |    5400.00
+        6 | 2026-09-19 | Мария Сидорова   | Вода минеральная  |        3 |     900.00
+        6 | 2026-09-19 | Мария Сидорова   | Куриное филе      |        3 |    7200.00
+        7 | 2026-09-22 | Дмитрий Орлов    | Кофе молотый      |        4 |   11200.00
+        7 | 2026-09-22 | Дмитрий Орлов    | Фарш домашний     |        4 |   11600.00
+        8 | 2026-09-25 | Иван Петров      | Кефир 2.5%        |        1 |     480.00
+        8 | 2026-09-25 | Иван Петров      | Сок яблочный      |        1 |     650.00
+        9 | 2026-09-28 | Алексей Ким      | Йогурт клубничный |        2 |     700.00
+        9 | 2026-09-28 | Алексей Ким      | Чай чёрный        |        2 |    2600.00
+       10 | 2026-10-01 | Айгуль Бекова    | Молоко 3.2%       |        3 |    1560.00
+       10 | 2026-10-01 | Айгуль Бекова    | Хлеб ржаной       |        3 |     930.00
+(20 rows)
+
+-- 5. Цель: найти клиентов, у которых нет ни одного заказа.
+--    Конструкции: LEFT JOIN + IS NULL
+SELECT c.customer_id,
+       c.full_name AS customer_name,
+       c.email     AS customer_email
+FROM customers c
+LEFT JOIN orders o ON o.customer_id = c.customer_id
+WHERE o.order_id IS NULL
+ORDER BY c.customer_id;
+ customer_id | customer_name |   customer_email   
+-------------+---------------+--------------------
+           7 | Сергей Волков | sergey@example.com
+           8 | Елена Громова | elena@example.com
+(2 rows)
+
+-- 6. Цель: по каждому клиенту — число заказов, общая сумма и средний чек.
+--    Сумма заказа считается в подзапросе (order_totals), поэтому JOIN
+--    с order_items не умножает строки.
+--    Конструкции: GROUP BY, COUNT, SUM, AVG
+SELECT c.full_name                       AS customer_name,
+       COUNT(t.order_id)                 AS orders_count,
+       SUM(t.order_total)                AS total_spent,
+       ROUND(AVG(t.order_total), 2)      AS avg_order_total
+FROM customers c
+JOIN (
+    SELECT o.order_id, o.customer_id, SUM(oi.quantity * oi.unit_price) AS order_total
+    FROM orders o
+    JOIN order_items oi ON oi.order_id = o.order_id
+    GROUP BY o.order_id, o.customer_id
+) AS t ON t.customer_id = c.customer_id
+GROUP BY c.customer_id, c.full_name
+ORDER BY total_spent DESC;
+  customer_name   | orders_count | total_spent | avg_order_total 
+------------------+--------------+-------------+-----------------
+ Иван Петров      |            8 |    45940.00 |         5742.50
+ Мария Сидорова   |            5 |    42140.00 |         8428.00
+ Алексей Ким      |            4 |    30920.00 |         7730.00
+ Дмитрий Орлов    |            2 |    25500.00 |        12750.00
+ Ольга Нурпеисова |            4 |    22780.00 |         5695.00
+ Айгуль Бекова    |            1 |     2490.00 |         2490.00
+(6 rows)
+
+-- 7. Цель: клиенты с двумя и более заказами (клиент с одним заказом отсеивается).
+--    Конструкции: GROUP BY, HAVING
+SELECT c.full_name        AS customer_name,
+       COUNT(o.order_id)  AS orders_count
+FROM customers c
+JOIN orders o ON o.customer_id = c.customer_id
+GROUP BY c.customer_id, c.full_name
+HAVING COUNT(o.order_id) >= 2
+ORDER BY orders_count DESC, customer_name;
+  customer_name   | orders_count 
+------------------+--------------
+ Иван Петров      |            8
+ Мария Сидорова   |            5
+ Алексей Ким      |            4
+ Ольга Нурпеисова |            4
+ Дмитрий Орлов    |            2
+(5 rows)
+
+-- 8. Цель: товары, цена которых выше средней цены по всем товарам.
+--    Конструкции: подзапрос
+SELECT product_id,
+       name  AS product_name,
+       price AS product_price
+FROM products
+WHERE price > (SELECT AVG(price) FROM products)
+ORDER BY price DESC;
+ product_id |   product_name   | product_price 
+------------+------------------+---------------
+         14 | Говядина вырезка |       5800.00
+          3 | Сыр Российский   |       3200.00
+         15 | Фарш домашний    |       2900.00
+         20 | Кофе молотый     |       2800.00
+         16 | Колбаса варёная  |       2700.00
+         13 | Куриное филе     |       2400.00
+         12 | Помидоры         |       1500.00
+(7 rows)
+
+-- 9. Цель: выручка по категориям (без отменённых заказов) и выбор
+--    категорий-лидеров — тех, у кого выручка выше средней по категориям.
+--    Конструкции: CTE (WITH)
+WITH category_revenue AS (
+    SELECT cat.name                        AS category_name,
+           SUM(oi.quantity * oi.unit_price) AS revenue
+    FROM categories cat
+    JOIN products    p  ON p.category_id = cat.category_id
+    JOIN order_items oi ON oi.product_id = p.product_id
+    JOIN orders      o  ON o.order_id    = oi.order_id
+    WHERE o.status <> 'cancelled'
+    GROUP BY cat.category_id, cat.name
+)
+SELECT category_name,
+       revenue
+FROM category_revenue
+WHERE revenue > (SELECT AVG(revenue) FROM category_revenue)
+ORDER BY revenue DESC;
+ category_name | revenue  
+---------------+----------
+ Мясо и птица  | 49800.00
+(1 row)
+
+-- 10. Цель: пронумеровать товары по цене внутри каждой категории
+--     (1 — самый дорогой товар категории).
+--     Конструкции: оконная функция ROW_NUMBER, OVER, PARTITION BY
+SELECT cat.name AS category_name,
+       p.name   AS product_name,
+       p.price  AS product_price,
+       ROW_NUMBER() OVER (PARTITION BY cat.category_id ORDER BY p.price DESC) AS price_rank
+FROM products p
+JOIN categories cat ON cat.category_id = p.category_id
+ORDER BY cat.name, price_rank;
+   category_name   |   product_name    | product_price | price_rank 
+-------------------+-------------------+---------------+------------
+ Молочные продукты | Сыр Российский    |       3200.00 |          1
+ Молочные продукты | Молоко 3.2%       |        520.00 |          2
+ Молочные продукты | Кефир 2.5%        |        480.00 |          3
+ Молочные продукты | Йогурт клубничный |        350.00 |          4
+ Мясо и птица      | Говядина вырезка  |       5800.00 |          1
+ Мясо и птица      | Фарш домашний     |       2900.00 |          2
+ Мясо и птица      | Колбаса варёная   |       2700.00 |          3
+ Мясо и птица      | Куриное филе      |       2400.00 |          4
+ Напитки           | Кофе молотый      |       2800.00 |          1
+ Напитки           | Чай чёрный        |       1300.00 |          2
+ Напитки           | Сок яблочный      |        650.00 |          3
+ Напитки           | Вода минеральная  |        300.00 |          4
+ Овощи и фрукты    | Помидоры          |       1500.00 |          1
+ Овощи и фрукты    | Бананы            |       1100.00 |          2
+ Овощи и фрукты    | Яблоки Гала       |        890.00 |          3
+ Овощи и фрукты    | Картофель         |        350.00 |          4
+ Хлеб и выпечка    | Круассан          |        420.00 |          1
+ Хлеб и выпечка    | Хлеб ржаной       |        310.00 |          2
+ Хлеб и выпечка    | Батон нарезной    |        260.00 |          3
+ Хлеб и выпечка    | Булочка с маком   |        180.00 |          4
+(20 rows)
+

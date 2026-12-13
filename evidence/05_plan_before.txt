@@ -1,0 +1,12 @@
+План ДО индексов (Seq Scan)
+QUERY PLAN                                              
+-----------------------------------------------------------------------------------------------------
+ Seq Scan on orders  (cost=0.00..388.30 rows=10 width=19) (actual time=0.055..0.949 rows=15 loops=1)
+   Filter: (customer_id = 1010)
+   Rows Removed by Filter: 20009
+   Buffers: shared hit=138
+ Planning:
+   Buffers: shared hit=23
+ Planning Time: 0.046 ms
+ Execution Time: 0.959 ms
+(8 rows)

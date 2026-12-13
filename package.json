@@ -1,0 +1,29 @@
+{
+  "name": "grocery-store-api",
+  "version": "1.0.0",
+  "private": true,
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js",
+    "dev": "node --watch app.js",
+    "sql:build": "node scripts/build-sql.js",
+    "db:setup": "node scripts/setup-db.js",
+    "db:pull": "prisma db pull --config prisma7.config.ts",
+    "db:generate": "prisma generate --config prisma7.config.ts",
+    "test:prisma": "node test-prisma.js"
+  },
+  "dependencies": {
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "prisma": "^7.10.1"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  }
+}

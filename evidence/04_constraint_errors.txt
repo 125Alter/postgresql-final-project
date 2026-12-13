@@ -1,0 +1,12 @@
+--- 3.1 CHECK: отрицательная цена ---
+psql:/tmp/errs.sql:2: ERROR:  new row for relation "products" violates check constraint "products_price_check"
+DETAIL:  Failing row contains (22, 1, Ошибочный товар, null, -10.00, 0, шт).
+--- 3.2 FOREIGN KEY: несуществующая категория ---
+psql:/tmp/errs.sql:4: ERROR:  insert or update on table "products" violates foreign key constraint "products_category_id_fkey"
+DETAIL:  Key (category_id)=(999) is not present in table "categories".
+--- 3.3 CHECK: недопустимый статус заказа ---
+psql:/tmp/errs.sql:6: ERROR:  new row for relation "orders" violates check constraint "orders_status_check"
+DETAIL:  Failing row contains (1, 1, 2026-09-04 10:00:00, unknown, г. Алматы, ул. Абая, д. 1).
+--- 3.4 UNIQUE: повторный email ---
+psql:/tmp/errs.sql:8: ERROR:  duplicate key value violates unique constraint "customers_email_key"
+DETAIL:  Key (email)=(ivan@example.com) already exists.

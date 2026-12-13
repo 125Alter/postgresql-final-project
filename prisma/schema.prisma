@@ -1,0 +1,63 @@
+generator client {
+  provider               = "prisma-client"
+  output                 = "../generated"
+  runtime                = "nodejs"
+  moduleFormat           = "esm"
+  generatedFileExtension = "ts"
+  importFileExtension    = "ts"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model categories {
+  category_id Int        @id @default(autoincrement())
+  name        String     @unique @db.VarChar(100)
+  description String?
+  products    products[]
+}
+
+model customers {
+  customer_id   Int      @id @default(autoincrement())
+  full_name     String   @db.VarChar(150)
+  email         String   @unique @db.VarChar(150)
+  phone         String?  @db.VarChar(20)
+  is_active     Boolean  @default(true)
+  registered_at DateTime @default(now()) @db.Timestamp(6)
+  orders        orders[]
+}
+
+model products {
+  product_id     Int           @id @default(autoincrement())
+  category_id    Int
+  name           String        @db.VarChar(150)
+  description    String?
+  price          Decimal       @db.Decimal(10, 2)
+  stock_quantity Int           @default(0)
+  unit           String        @default("шт") @db.VarChar(10)
+  category       categories    @relation(fields: [category_id], references: [category_id], onDelete: NoAction, onUpdate: NoAction)
+  order_items    order_items[]
+}
+
+model orders {
+  order_id         Int           @id @default(autoincrement())
+  customer_id      Int
+  order_date       DateTime      @default(now()) @db.Timestamp(6)
+  status           String        @default("new") @db.VarChar(20)
+  delivery_address String?
+  customer         customers     @relation(fields: [customer_id], references: [customer_id], onDelete: NoAction, onUpdate: NoAction)
+  order_items      order_items[]
+}
+
+model order_items {
+  order_item_id Int      @id @default(autoincrement())
+  order_id      Int
+  product_id    Int
+  quantity      Int
+  unit_price    Decimal  @db.Decimal(10, 2)
+  order         orders   @relation(fields: [order_id], references: [order_id], onDelete: Cascade, onUpdate: NoAction)
+  product       products @relation(fields: [product_id], references: [product_id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([order_id, product_id])
+}
